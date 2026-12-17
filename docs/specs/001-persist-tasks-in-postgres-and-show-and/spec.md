@@ -39,7 +39,7 @@ As a task board user, I want to create a task with a title and an optional due d
 
 - Reading, editing, completing or deleting a single task, in the API or the web UI.
 - Filtering, search, sorting options or pagination of the list.
-- Sign-in, users, ownership of tasks or access control.
+- Sign-in, users, ownership of tasks or access control: anyone who can reach the web UI or the Task API may see and create tasks (decided 2026-12-17; authentication is a possible later spec).
 - Fields beyond `title` and `due_date`.
 - Database backups and restore (a separate spec when wanted).
 - Keeping tasks that exist in memory at the moment of the switch: in-memory tasks are lost on every restart today, so none are carried over.
@@ -63,7 +63,7 @@ As a task board user, I want to create a task with a title and an optional due d
 
 ## Open questions
 
-- Tasks will now be kept permanently and the web UI is exposed in dev: may anyone who can reach the web UI or the Task API see and create tasks without signing in? (suggested: yes, no sign-in in this spec, as already decided for the in-memory API; affects AC-001.4, AC-001.6, AC-001.1)
+- ~~Tasks will now be kept permanently and the web UI is exposed in dev: may anyone who can reach the web UI or the Task API see and create tasks without signing in? (suggested: yes, no sign-in in this spec, as already decided for the in-memory API; affects AC-001.4, AC-001.6, AC-001.1)~~ Answered 2026-12-17: yes, no sign-in in this spec; anyone who can reach the web UI or the Task API may see and create tasks; folded into the non-goals.
 
 <!-- Priority levels (spec 196) for the product-manager's PRIORITY line: P0 an outage, data loss, a security problem, or something that blocks all other work; P1 a normal bug or feature; the fallback when nothing signals urgency; P2 cosmetic, a convenience, or something with an easy workaround. A reason is "P<n>: <phrase>", one of: P0: outage, data loss, security problem, blocks all other work; P1: normal bug or feature; P2: cosmetic, convenience, easy workaround. -->
 
@@ -71,3 +71,4 @@ As a task board user, I want to create a task with a title and an optional due d
 
 - 2026-12-17 created
 - 2026-12-17 priority P1 proposed: P1: normal bug or feature
+- 2026-12-17 open question on sign-in answered (no sign-in in this spec); added to the non-goals
