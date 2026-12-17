@@ -1,7 +1,7 @@
 ---
 spec_id: 001-persist-tasks-in-postgres-and-show-and
 title: Persist tasks in Postgres and show and create them in the web UI
-status: draft
+status: approved
 priority: P1
 shape: gitops-app
 ---
@@ -72,3 +72,4 @@ As a task board user, I want to create a task with a title and an optional due d
 - 2026-12-17 created
 - 2026-12-17 priority P1 proposed: P1: normal bug or feature
 - 2026-12-17 open question on sign-in answered (no sign-in in this spec); added to the non-goals
+- 2026-12-17 approved
