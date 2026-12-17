@@ -3,65 +3,116 @@ plan_id: 001-persist-tasks-in-postgres-and-show-and
 spec: 001-persist-tasks-in-postgres-and-show-and
 feature: Persist tasks in Postgres and show and create them in the web UI
 gitops_app: ika100-demo/taskboard50-gitops
-status: draft
+status: completed
 repos:
-  - id: taskboard50-gitops
-    shape: gitops-app
-    summary: Declare the postgres database, wire the Task API to it with 2 dev instances, and point the web UI at the Task API
-    acs: [AC-001.1, AC-001.2, AC-001.4, AC-001.6]
-    order: before-merge
-    gitops:
-      - {resource: postgres}
-      - {uses: postgres, component: taskboard50-api}
-      - {replicas: 2, component: taskboard50-api, instance: dev}
-      - {env: {API_URL: 'http://taskboard50-api'}, component: taskboard50-web}
-    depends_on: []
-    done: false
-  - id: taskboard50-api
-    shape: service-python
-    summary: Persist tasks in Postgres
-    acs: [AC-001.1, AC-001.2, AC-001.3, AC-001.6, AC-001.9]
-    criteria:
-      - "Given tasks were created with `POST /tasks`, when the service is stopped and started again against the same database, then `GET /tasks` returns `200` with the same tasks, with unchanged `id`, `title` and `due_date`, oldest first (system AC-001.1) (replaces AC-001.7)"
-      - "Given the database named by `DATABASE_URL` is empty, when the service starts, then it creates its tables itself, `/ready` answers `200` and `GET /tasks` returns `200` with `[]` (system AC-001.1)"
-      - "Given two service processes use the same database, when a task is created with `POST /tasks` through either one, then `GET /tasks` answered by either one includes it, and the ids of all tasks stay unique integers starting at 1, each new id being the highest existing id plus 1 (system AC-001.2, system AC-001.6)"
-      - "Given the database cannot be reached, when a client sends `POST /tasks` or `GET /tasks`, then the response is `503` with JSON `{\"detail\": \"Tasks are temporarily unavailable. Try again later.\"}` within 5 seconds and no task is created (system AC-001.3)"
-      - "Given the database cannot be reached, when the platform calls `/ready`, then it answers `503` until the database is reachable again and then `200`, while `/health` keeps answering `200` (system AC-001.3)"
-      - "Given the database holds 10,000 tasks, when a client sends a valid `POST /tasks` through either of two processes, then the response is `409` with JSON `{\"detail\": \"Task limit of 10,000 reached\"}` and `GET /tasks` still returns exactly 10,000 tasks (system AC-001.9) (replaces AC-001.8)"
-    arguments: |
-      Connection only from the variables `uses: postgres` injects (DATABASE_URL, PG*); never a default credential in code.
-      Update the repo spec 001 non-goal "Persistent storage" and assumption A8 when the new spec supersedes AC-001.7.
-      The request/response shapes and the 422 validation of spec 001 stay unchanged (system A2).
-    depends_on: []
-    done: false
-  - id: taskboard50-web
-    shape: web-nextjs
-    summary: Show and create tasks on the start page
-    acs: [AC-001.4, AC-001.5, AC-001.6, AC-001.7, AC-001.8, AC-001.9]
-    criteria:
-      - "Given the Task API's `GET /tasks` returns tasks \"A\" (`due_date` `2027-01-15`), \"B\" (`due_date` null) and \"C\" in that order, when a person opens the start page, then it shows exactly those three tasks in that order, each with its title and its due date as `2027-01-15` or the text `No due date` (system AC-001.4)"
-      - "Given the Task API's `GET /tasks` returns `[]`, when a person opens the start page, then it shows the text `No tasks yet` and the form to create a task with a title field and a date input for the due date (system AC-001.5)"
-      - "Given the start page is open, when a person enters the title \"Buy milk\", optionally a due date, and submits, then the web UI sends `POST /tasks` to `API_URL` with `{\"title\": \"Buy milk\", \"due_date\": \"YYYY-MM-DD\" or null}` and, on `201`, the returned task appears at the end of the list without a page reload and both form fields are empty again (system AC-001.6)"
-      - "Given the start page is open, when a person submits a title that is empty, only whitespace, or longer than 200 characters, then a message is shown at the title field, no `POST /tasks` is sent, and the entered values stay in the form (system AC-001.7)"
-      - "Given the Task API answers `POST /tasks` with `422` whose `detail` entry names `title`, when a person submits, then a message is shown at the title field and the entered values stay in the form (system AC-001.7)"
-      - "Given the Task API cannot be reached, does not answer within 5 seconds, or answers `GET /tasks` with any status other than `200`, when a person opens the start page, then the page loads and shows `Tasks could not be loaded. Try again later.` (system AC-001.8)"
-      - "Given the Task API cannot be reached, does not answer within 5 seconds, or answers `POST /tasks` with `503` or any status the contract does not list, when a person submits the form, then `The task could not be saved. Try again.` is shown and the entered values stay in the form (system AC-001.8)"
-      - "Given the Task API answers `POST /tasks` with `409` and `{\"detail\": \"Task limit of 10,000 reached\"}`, when a person submits the form, then the form shows that message and the entered values stay in the form (system AC-001.9)"
-    arguments: |
-      API_URL is read server-side at runtime (not NEXT_PUBLIC_): the browser never calls the Task API directly;
-      the page fetches on the server and the form submits through a server action or route handler of the web app.
-      Document API_URL in docs/env-vars.md.
-    depends_on: []
-    done: false
+- id: taskboard50-gitops
+  shape: gitops-app
+  summary: Declare the postgres database, wire the Task API to it with 2 dev instances, and point the
+    web UI at the Task API
+  acs:
+  - AC-001.1
+  - AC-001.2
+  - AC-001.4
+  - AC-001.6
+  order: before-merge
+  gitops:
+  - resource: postgres
+  - uses: postgres
+    component: taskboard50-api
+  - replicas: 2
+    component: taskboard50-api
+    instance: dev
+  - env:
+      API_URL: http://taskboard50-api
+    component: taskboard50-web
+  depends_on: []
+  done: true
+- id: taskboard50-api
+  shape: service-python
+  summary: Persist tasks in Postgres
+  acs:
+  - AC-001.1
+  - AC-001.2
+  - AC-001.3
+  - AC-001.6
+  - AC-001.9
+  criteria:
+  - Given tasks were created with `POST /tasks`, when the service is stopped and started again against
+    the same database, then `GET /tasks` returns `200` with the same tasks, with unchanged `id`, `title`
+    and `due_date`, oldest first (system AC-001.1) (replaces AC-001.7)
+  - Given the database named by `DATABASE_URL` is empty, when the service starts, then it creates its
+    tables itself, `/ready` answers `200` and `GET /tasks` returns `200` with `[]` (system AC-001.1)
+  - Given two service processes use the same database, when a task is created with `POST /tasks` through
+    either one, then `GET /tasks` answered by either one includes it, and the ids of all tasks stay unique
+    integers starting at 1, each new id being the highest existing id plus 1 (system AC-001.2, system
+    AC-001.6)
+  - 'Given the database cannot be reached, when a client sends `POST /tasks` or `GET /tasks`, then the
+    response is `503` with JSON `{"detail": "Tasks are temporarily unavailable. Try again later."}` within
+    5 seconds and no task is created (system AC-001.3)'
+  - Given the database cannot be reached, when the platform calls `/ready`, then it answers `503` until
+    the database is reachable again and then `200`, while `/health` keeps answering `200` (system AC-001.3)
+  - 'Given the database holds 10,000 tasks, when a client sends a valid `POST /tasks` through either of
+    two processes, then the response is `409` with JSON `{"detail": "Task limit of 10,000 reached"}` and
+    `GET /tasks` still returns exactly 10,000 tasks (system AC-001.9) (replaces AC-001.8)'
+  arguments: |
+    Connection only from the variables `uses: postgres` injects (DATABASE_URL, PG*); never a default credential in code.
+    Update the repo spec 001 non-goal "Persistent storage" and assumption A8 when the new spec supersedes AC-001.7.
+    The request/response shapes and the 422 validation of spec 001 stay unchanged (system A2).
+  depends_on: []
+  done: true
+- id: taskboard50-web
+  shape: web-nextjs
+  summary: Show and create tasks on the start page
+  acs:
+  - AC-001.4
+  - AC-001.5
+  - AC-001.6
+  - AC-001.7
+  - AC-001.8
+  - AC-001.9
+  criteria:
+  - Given the Task API's `GET /tasks` returns tasks "A" (`due_date` `2027-01-15`), "B" (`due_date` null)
+    and "C" in that order, when a person opens the start page, then it shows exactly those three tasks
+    in that order, each with its title and its due date as `2027-01-15` or the text `No due date` (system
+    AC-001.4)
+  - Given the Task API's `GET /tasks` returns `[]`, when a person opens the start page, then it shows
+    the text `No tasks yet` and the form to create a task with a title field and a date input for the
+    due date (system AC-001.5)
+  - 'Given the start page is open, when a person enters the title "Buy milk", optionally a due date, and
+    submits, then the web UI sends `POST /tasks` to `API_URL` with `{"title": "Buy milk", "due_date":
+    "YYYY-MM-DD" or null}` and, on `201`, the returned task appears at the end of the list without a page
+    reload and both form fields are empty again (system AC-001.6)'
+  - Given the start page is open, when a person submits a title that is empty, only whitespace, or longer
+    than 200 characters, then a message is shown at the title field, no `POST /tasks` is sent, and the
+    entered values stay in the form (system AC-001.7)
+  - Given the Task API answers `POST /tasks` with `422` whose `detail` entry names `title`, when a person
+    submits, then a message is shown at the title field and the entered values stay in the form (system
+    AC-001.7)
+  - Given the Task API cannot be reached, does not answer within 5 seconds, or answers `GET /tasks` with
+    any status other than `200`, when a person opens the start page, then the page loads and shows `Tasks
+    could not be loaded. Try again later.` (system AC-001.8)
+  - Given the Task API cannot be reached, does not answer within 5 seconds, or answers `POST /tasks` with
+    `503` or any status the contract does not list, when a person submits the form, then `The task could
+    not be saved. Try again.` is shown and the entered values stay in the form (system AC-001.8)
+  - 'Given the Task API answers `POST /tasks` with `409` and `{"detail": "Task limit of 10,000 reached"}`,
+    when a person submits the form, then the form shows that message and the entered values stay in the
+    form (system AC-001.9)'
+  arguments: |
+    API_URL is read server-side at runtime (not NEXT_PUBLIC_): the browser never calls the Task API directly;
+    the page fetches on the server and the form submits through a server action or route handler of the web app.
+    Document API_URL in docs/env-vars.md.
+  depends_on: []
+  done: true
 gitops_pin:
-  - service: taskboard50-api
-    overlay: dev
-    apply_after: taskboard50-api
-    note: the Postgres-backed image needs DATABASE_URL, which the before-merge gitops entry provides
-  - service: taskboard50-web
-    overlay: dev
-    apply_after: taskboard50-web
-    note: the web UI only uses GET/POST /tasks, which the running Task API already serves; no wait on the API
+- service: taskboard50-api
+  overlay: dev
+  apply_after: taskboard50-api
+  note: the Postgres-backed image needs DATABASE_URL, which the before-merge gitops entry provides
+- service: taskboard50-web
+  overlay: dev
+  apply_after: taskboard50-web
+  note: the web UI only uses GET/POST /tasks, which the running Task API already serves; no wait on the
+    API
 ---
 
 ## taskboard50-gitops — Declare the postgres database, wire the Task API to it with 2 dev instances, and point the web UI at the Task API
